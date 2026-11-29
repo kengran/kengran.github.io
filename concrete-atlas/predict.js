@@ -84,9 +84,6 @@ function readSlagReactivity() {
     message = Number.isFinite(value) ? "Known AMODE: " + fmt(value, 2) : "Enter a known modified AMODE.";
   } else if (oxideInputs.some(input => !input.validity.valid)) {
     message = "Enter a value from 0 to 100 wt% for each reported oxide.";
-  } else if (oxideInputs.every(input => input.value === "")) {
-    value = startingRecipe.react;
-    message = "Using starting AMODE " + fmt(value, 2) + " until you enter a composition.";
   } else {
     const weights = oxideInputs.map(input => Number(input.value));
     value = modifiedAmode(weights);
@@ -98,46 +95,65 @@ function readSlagReactivity() {
   }
   $("amode-result").textContent = message;
   if (!Number.isFinite(value)) return {error: message};
-  if (value < 287 || value > 311) return {error: "AMODE is outside the 287–311 design range. Strength prediction is unavailable for this composition."};
+  if (value < 287 || value > 311) {
+    const error = "AMODE is outside the 287–311 design range.";
+    $("amode-result").textContent = message + " " + error;
+    return {error};
+  }
   return {value};
 }
-let startingRecipe, curve = [], revision = 0, timer;
-const baselineByAge = new Map();
+// Illustrative oxide percentages in the same order as oxideTerms.
+const illustrativeWeights = [40, 35, 12, 8, 2, 1, 1, 0, 0, 1];
+const defaultRecipe = {age: 28, na: 5, ms: 1, wb: 0.4};
+let startingRecipe = defaultRecipe, curve = [], revision = 0;
+
+function fillIllustrativeComposition() {
+  oxideInputs.forEach((input, i) => { input.value = illustrativeWeights[i] || ""; });
+}
 
 function openRecipe(record) {
-  if (record || !startingRecipe) {
-    startingRecipe = record || rows[0] || {
-      age: filters.a.age, na: 5, ms: 1, wb: Number(filters.a.wb) || 0.4, react: 298
-    };
-    baselineByAge.clear();
-    restoreRecipeInputs();
-  }
   $("find-view").hidden = true;
   $("recipe-view").hidden = false;
   $("find-mode").setAttribute("aria-pressed", "false");
   $("recipe-mode").setAttribute("aria-pressed", "true");
-  $("summary").textContent = "Adjust the mix proportions or curing age to see how predicted strength changes.";
-  $("recipe-origin").textContent = startingRecipe.id == null
-    ? "Starting from a reference paste."
-    : "Starting from " + mixName(startingRecipe) + " at " + startingRecipe.age + " days.";
-  return refreshRecipe();
+  $("summary").textContent = "Enter your paste recipe to predict compressive strength at a chosen curing age.";
+  if (record) {
+    startingRecipe = record;
+    restoreRecipeInputs();
+  } else if (curve.length) {
+    drawRecipe();
+  } else {
+    markRecipeEdited();
+  }
 }
 
 function restoreRecipeInputs() {
   for (const field of recipeFields) $("recipe-" + field).value = startingRecipe[field];
-  $("recipe-react").value = startingRecipe.react;
-  $("amode-source").value = "oxides";
-  for (const input of oxideInputs) input.value = "";
+  const fromMix = startingRecipe.id != null;
+  $("recipe-origin").hidden = !fromMix;
+  $("recipe-origin").textContent = fromMix ? "Input values from predicted " + mixName(startingRecipe) + "." : "";
+  $("amode-source").value = fromMix ? "known" : "oxides";
+  $("recipe-react").value = fromMix ? startingRecipe.react : modifiedAmode(illustrativeWeights).toFixed(2);
+  if (fromMix) oxideInputs.forEach(input => { input.value = ""; });
+  else fillIllustrativeComposition();
+  markRecipeEdited();
 }
 
 function recipeStatus(message) {
   curve = [];
   $("recipe-status").textContent = message;
   $("recipe-ages").replaceChildren();
-  renderMetrics($("recipe-metrics"), [
-    ["Predicted strength", "—"], ["Change from starting recipe", "—"], ["Explorer target", fmt(filters.a.target) + " MPa"]
-  ]);
+  $("age-results").hidden = true;
+  $("recipe-key").hidden = true;
+  $("recipe-metrics").hidden = true;
+  $("recipe-metrics").replaceChildren();
   drawRecipe();
+}
+
+function markRecipeEdited() {
+  revision++;
+  const reactivity = readSlagReactivity();
+  recipeStatus(reactivity.error || "Calculate strength to see the prediction and curing-age curve.");
 }
 
 async function refreshRecipe() {
@@ -162,26 +178,21 @@ async function refreshRecipe() {
     const models = await getModels();
     if (version !== revision || $("recipe-view").hidden) return;
     const days = [...new Set([...ages, draft.age])].sort((a, b) => a - b);
-    const sameRecipe = recipeKey(draft) === recipeKey(startingRecipe);
-    curve = days.map(age => {
-      if (!baselineByAge.has(age)) {
-        baselineByAge.set(age, predictRecipe(models, {...startingRecipe, age}));
-      }
-      const base = baselineByAge.get(age);
-      const current = sameRecipe ? base : predictRecipe(models, {...draft, age});
-      return {age, ...current, base: base.mean, selected: age === draft.age};
-    });
+    curve = days.map(age => ({
+      age, ...predictRecipe(models, {...draft, age}), selected: age === draft.age
+    }));
     const point = curve.find(row => row.selected);
-    const delta = point.mean - point.base;
+    $("recipe-metrics").hidden = false;
     renderMetrics($("recipe-metrics"), [
-      ["Predicted at " + draft.age + " days", fmt(point.mean) + " MPa"],
-      ["Change from starting recipe at same age", (delta > 0 ? "+" : "") + fmt(delta) + " MPa"],
-      ["Explorer target · " + (point.mean >= filters.a.target ? "met" : "below target"), fmt(filters.a.target) + " MPa"]
+      ["Mean at " + draft.age + " days", fmt(point.mean) + " MPa"],
+      ["Range across 10 fits", fmt(point.low) + "–" + fmt(point.high) + " MPa"]
     ]);
+    $("age-results").hidden = false;
+    $("recipe-key").hidden = false;
     $("recipe-ages").replaceChildren(...curve.map(row => {
       const tr = el("tr");
       if (row.selected) tr.className = "selected-age";
-      for (const value of [row.age, fmt(row.mean), fmt(row.base), fmt(row.low) + "–" + fmt(row.high)]) {
+      for (const value of [row.age, fmt(row.mean), fmt(row.low) + "–" + fmt(row.high)]) {
         tr.append(el("td", value));
       }
       return tr;
@@ -205,7 +216,7 @@ function drawRecipe() {
   if (!curve.length) return;
 
   const left = 45, right = w - 23, top = 22, bottom = h - 48;
-  const yAxis = niceAxis(0, Math.max(...curve.map(row => Math.max(row.high, row.base))), true);
+  const yAxis = niceAxis(0, Math.max(...curve.map(row => row.high)), true);
   const px = age => left + (right - left) * age / 180;
   const py = strength => bottom - (bottom - top) * strength / yAxis.high;
   ctx.font = '13px "Segoe UI", sans-serif';
@@ -232,27 +243,24 @@ function drawRecipe() {
   for (let i = curve.length - 1; i >= 0; i--) ctx.lineTo(px(curve[i].age), py(curve[i].low));
   ctx.closePath(); ctx.fillStyle = "#d5e8d4"; ctx.fill();
   trace("mean"); ctx.lineWidth = 3; ctx.strokeStyle = "#145b50"; ctx.stroke();
-  trace("base"); ctx.lineWidth = 1.6; ctx.strokeStyle = "#845731";
-  ctx.setLineDash([5, 4]); ctx.stroke(); ctx.setLineDash([]);
   const current = curve.find(row => row.selected);
   ctx.beginPath(); ctx.arc(px(current.age), py(current.mean), 5, 0, 2 * Math.PI);
   ctx.fillStyle = "#145b50"; ctx.fill(); ctx.strokeStyle = "white"; ctx.stroke();
 }
 
 $("recipe-mode").onclick = () => openRecipe();
-$("amode-source").onchange = refreshRecipe;
+$("amode-source").onchange = markRecipeEdited;
 $("example-slag").onclick = () => {
-  // First experimental slag in GGBS_Dataset.xlsx (mixture 001-28d-04).
-  const weights = [42.61, 31.34, 10.39, 7.52, 1.08, 0.25, 0.66, "", "", ""];
-  oxideInputs.forEach((input, i) => { input.value = weights[i]; });
-  return refreshRecipe();
+  fillIllustrativeComposition();
+  markRecipeEdited();
 };
-$("find-mode").onclick = () => { showFindView(); draw(); };
-$("reset-recipe").onclick = () => { restoreRecipeInputs(); return refreshRecipe(); };
-$("recipe-form").onsubmit = event => { event.preventDefault(); refreshRecipe(); };
-$("recipe-form").oninput = () => {
-  revision++;
-  clearTimeout(timer);
-  timer = setTimeout(() => { if (!$("recipe-view").hidden) refreshRecipe(); }, 120);
+$("find-mode").onclick = updateStudy;
+$("reset-recipe").onclick = restoreRecipeInputs;
+$("recipe-form").oninput = markRecipeEdited;
+$("recipe-form").onsubmit = async event => {
+  event.preventDefault();
+  await refreshRecipe();
+  if (curve.length && !$("recipe-view").hidden) $("result-title").focus();
 };
+restoreRecipeInputs();
 new ResizeObserver(drawRecipe).observe($("recipe-plot").parentElement);
