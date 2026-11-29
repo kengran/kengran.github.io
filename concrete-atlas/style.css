@@ -45,3 +45,14 @@ input[type=number] { width:100%; min-width:0; border:1px solid #b6c6be; border-r
 .benchmark-method { padding:14px 18px; color:var(--muted); font-size:.9rem; }
 .benchmark-method p { max-width:90ch; }
 .benchmark-method summary { color:var(--green); cursor:pointer; font-weight:600; }
+
+.slag-chemistry { min-width:0; margin:16px 0 0; padding:12px 0 0; border:0; border-top:1px solid var(--line); }
+.slag-chemistry legend { padding:0 8px 0 0; font-weight:650; }
+.slag-chemistry p { margin:10px 0; }
+.oxide-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(64px,1fr)); gap:7px; }
+.oxide-grid label { display:grid; gap:2px; font-size:.87rem; }
+.oxide-grid input { padding:5px; }
+.slag-chemistry .text-btn { margin:8px 0 0; padding:4px 0; }
+#known-panel { margin-top:10px; }
+#amode-result { display:block; margin:10px 0 2px; color:var(--green); font-weight:600; }
+.slag-chemistry small { color:var(--muted); }

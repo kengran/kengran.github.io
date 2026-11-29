@@ -41,7 +41,66 @@ function getModels() {
   return modelRequest;
 }
 
-const recipeFields = ["age", "na", "ms", "wb", "react"];
+const recipeFields = ["age", "na", "ms", "wb"];
+// Oxide molar mass (g/mol), cations per formula unit, modified AMODE coefficient.
+// Both Mn oxides contribute moles to the same N_Mn term in the supplied formula.
+const oxideTerms = [
+  ["CaO", 56.08, 1, 209], ["SiO₂", 60.08, 1, 424], ["Al₂O₃", 101.96, 2, 368],
+  ["MgO", 40.30, 1, 174], ["Fe₂O₃", 159.69, 2, 331], ["Na₂O", 61.98, 2, 157],
+  ["K₂O", 94.20, 2, 133], ["MnO", 70.94, 1, 198], ["Mn₂O₃", 157.87, 2, 198],
+  ["TiO₂", 79.87, 1, 353]
+];
+const oxideInputs = oxideTerms.map(([oxide]) => {
+  const label = el("label", oxide);
+  const input = el("input");
+  input.type = "number"; input.step = "any"; input.min = "0"; input.max = "100";
+  input.placeholder = "—";
+  input.setAttribute("aria-label", oxide + " in slag glass (wt%)");
+  label.append(input);
+  $("oxide-fields").append(label);
+  return input;
+});
+
+function modifiedAmode(weights) {
+  let cations = 0, weighted = 0;
+  oxideTerms.forEach(([, mass, atoms, coefficient], i) => {
+    const moles = weights[i] * atoms / mass;
+    weighted += coefficient * moles;
+    cations += moles;
+  });
+  return cations > 0 ? weighted / cations : NaN;
+}
+
+function readSlagReactivity() {
+  const fromOxides = $("amode-source").value === "oxides";
+  const known = $("recipe-react");
+  $("oxide-panel").hidden = !fromOxides;
+  $("known-panel").hidden = fromOxides;
+  known.disabled = fromOxides;
+  for (const input of oxideInputs) input.disabled = !fromOxides;
+  let value, message;
+  if (!fromOxides) {
+    value = known.valueAsNumber;
+    message = Number.isFinite(value) ? "Known AMODE: " + fmt(value, 2) : "Enter a known modified AMODE.";
+  } else if (oxideInputs.some(input => !input.validity.valid)) {
+    message = "Enter a value from 0 to 100 wt% for each reported oxide.";
+  } else if (oxideInputs.every(input => input.value === "")) {
+    value = startingRecipe.react;
+    message = "Using starting AMODE " + fmt(value, 2) + " until you enter a composition.";
+  } else {
+    const weights = oxideInputs.map(input => Number(input.value));
+    value = modifiedAmode(weights);
+    const total = weights.reduce((sum, w) => sum + w, 0);
+    message = Number.isFinite(value)
+      ? "Calculated AMODE: " + fmt(value, 2) + " · Oxide total: " + fmt(total, 2) + " wt%."
+      : "Enter at least one positive oxide percentage.";
+    if (total > 100.000001) message += " Check the total against your reported analysis.";
+  }
+  $("amode-result").textContent = message;
+  if (!Number.isFinite(value)) return {error: message};
+  if (value < 287 || value > 311) return {error: "AMODE is outside the 287–311 design range. Strength prediction is unavailable for this composition."};
+  return {value};
+}
 let startingRecipe, curve = [], revision = 0, timer;
 const baselineByAge = new Map();
 
@@ -66,6 +125,9 @@ function openRecipe(record) {
 
 function restoreRecipeInputs() {
   for (const field of recipeFields) $("recipe-" + field).value = startingRecipe[field];
+  $("recipe-react").value = startingRecipe.react;
+  $("amode-source").value = "oxides";
+  for (const input of oxideInputs) input.value = "";
 }
 
 function recipeStatus(message) {
@@ -80,6 +142,12 @@ function recipeStatus(message) {
 
 async function refreshRecipe() {
   const version = ++revision, draft = {};
+  const reactivity = readSlagReactivity();
+  if (reactivity.error) {
+    recipeStatus(reactivity.error);
+    return;
+  }
+  draft.react = reactivity.value;
   for (const field of recipeFields) {
     const input = $("recipe-" + field);
     if (!input.validity.valid || !Number.isFinite(input.valueAsNumber)) {
@@ -172,6 +240,13 @@ function drawRecipe() {
 }
 
 $("recipe-mode").onclick = () => openRecipe();
+$("amode-source").onchange = refreshRecipe;
+$("example-slag").onclick = () => {
+  // First experimental slag in GGBS_Dataset.xlsx (mixture 001-28d-04).
+  const weights = [42.61, 31.34, 10.39, 7.52, 1.08, 0.25, 0.66, "", "", ""];
+  oxideInputs.forEach((input, i) => { input.value = weights[i]; });
+  return refreshRecipe();
+};
 $("find-mode").onclick = () => { showFindView(); draw(); };
 $("reset-recipe").onclick = () => { restoreRecipeInputs(); return refreshRecipe(); };
 $("recipe-form").onsubmit = event => { event.preventDefault(); refreshRecipe(); };
