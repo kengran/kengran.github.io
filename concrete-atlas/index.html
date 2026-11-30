@@ -2,12 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Concrete Atlas · Slag strength calculator</title>
+<title>Concrete Atlas · Cement strength models</title>
 <link rel="stylesheet" href="style.css"><script defer src="app.js"></script>
 </head>
 <body>
 <header><div class="shell mast"><div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Concrete Atlas</div><span class="mast-note">Materials research</span></div></header>
+<nav aria-label="Materials"><div class="shell tabs"><a id="slag-link" aria-current="page" href="#alkali-activated-slag">Alkali-activated slag</a><a id="blended-link" href="#blended-cement">Blended cement</a></div></nav>
 <main class="shell">
+<div id="slag-study">
 <div class="intro"><h1>Alkali-activated slag</h1><p id="summary">Enter your paste recipe to predict compressive strength at a chosen curing age.</p></div>
 <div class="modes" role="group" aria-label="Slag mix tools">
 <button id="recipe-mode" aria-controls="recipe-view" aria-pressed="true">Predict strength</button>
@@ -58,7 +60,33 @@
 <p id="recipe-model-note">The curve shows the mean strength predicted by ten Gaussian process regression (GPR) fits. Shading spans their lowest and highest predictions at each age.</p></div>
 <details id="age-results" class="age-results" hidden><summary>Predictions by age</summary><div class="scroll"><table><thead><tr><th>Age (days)</th><th>Mean (MPa)</th><th>Fit range (MPa)</th></tr></thead><tbody id="recipe-ages"></tbody></table></div></details>
 </section></div></section>
-</main>
+</div>
+<section id="blended-study" hidden><div class="intro"><h1>Blended cement</h1><p>Explore how training size and binder chemistry affect strength prediction error on held-out papers.</p></div>
+<section id="performance-view" aria-label="Blended cement model performance">
+<div id="performance-metrics" class="metrics" aria-live="polite"></div>
+<div class="workspace">
+<section class="card plot-card"><div class="card-head"><h2 id="performance-title">Training size and chemistry</h2><span class="legend">Random forest · test RMSE</span></div>
+<div class="plotbox" id="performance-box"><svg id="performance-plot" role="img" aria-label="Mean held-out prediction errors by training size and feature set"></svg></div>
+<div class="plot-foot perf-legend"><span>Mix and test conditions</span><span>With binder chemistry</span></div>
+<p class="strength-note" id="performance-caption"></p></section>
+<aside class="card filters"><div class="card-head"><h2>Experiment</h2></div>
+<div class="fields">
+<div class="field"><label for="experiment">Comparison</label><select id="experiment"><option value="learning">Training size and chemistry</option><option value="transfer">Learning complex blends</option></select></div>
+<div class="field"><label id="size-label" for="experiment-size">Training measurements</label><select id="experiment-size"></select></div>
+<label class="variation"><input type="checkbox" id="experiment-spread" checked> Show variation across splits</label>
+</div></aside>
+</div>
+<section class="card table-card"><div class="card-head"><h2 id="split-title">Held-out results</h2></div><div class="scroll"><table>
+<thead><tr><th>Split</th><th>Training rows</th><th>Test rows</th><th>Test papers</th><th>Mix RMSE (MPa)</th><th>With chemistry (MPa)</th><th>Error reduction (MPa)</th></tr></thead>
+<tbody id="experiment-splits"></tbody></table></div>
+<details class="benchmark-method"><summary>Benchmark data and method</summary><p id="benchmark-source"></p>
+<p>Mix inputs include five supplementary material fractions, water, aggregate and superplasticizer ratios, age, curing temperature and humidity, specimen volume and aspect ratio. The chemistry model adds binder-weighted CaO, SiO₂, Al₂O₃, Fe₂O₃, MgO and SO₃. Missing values use training-set medians.</p>
+<p>Each split reserves 20% of source papers for testing. Both models use the same training and test rows, and the test set stays fixed as training size increases within an experiment. Points show mean root-mean-square error (RMSE) in MPa. Whiskers show one sample standard deviation across splits. A positive error reduction means adding chemistry improved the prediction.</p></details></section>
+</section>
+
+</section></main>
 <dialog id="detail" aria-labelledby="detail-title"><div class="dialog-top"><span class="kicker" id="dialog-type"></span><button class="slim" id="close">Close</button></div><div id="detail-body"></div></dialog>
 <script defer src="predict.js"></script>
+<script defer src="data/blended-performance.js"></script>
+<script defer src="performance.js"></script>
 </body></html>
