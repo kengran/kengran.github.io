@@ -33,9 +33,9 @@ input[type=number] { width:100%; min-width:0; border:1px solid #b6c6be; border-r
 .key-range::before { height:10px; background:#d5e8d4; }
 .selected-age { background:#eaf2e7; font-weight:600; }
 @media(max-width:820px){.recipe-workspace .plotbox{min-height:290px}.recipe-fields{padding:12px 16px}}
-.slag-chemistry { min-width:0; margin:16px 0 0; padding:12px 0 0; border:0; border-top:1px solid var(--line); }
-.slag-chemistry legend { padding:0 8px 0 0; font-weight:650; }
-.slag-chemistry p { margin:10px 0; }
+.recipe-section { min-width:0; margin:16px 0 0; padding:12px 0 0; border:0; border-top:1px solid var(--line); }
+.recipe-section legend { padding:0 8px 0 0; font-weight:650; }
+.recipe-section p { margin:10px 0; }
 .oxide-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(64px,1fr)); gap:7px; }
 .oxide-grid label { display:grid; gap:2px; font-size:.87rem; }
 .oxide-grid input { padding:5px; }
@@ -56,8 +56,6 @@ input[type=number] { width:100%; min-width:0; border:1px solid #b6c6be; border-r
 .tabs a { padding:13px 0 10px; color:var(--muted); text-decoration:none; border-bottom:3px solid transparent; }
 .tabs a[aria-current=page] { color:var(--green); border-color:var(--green); font-weight:700; }
 
-.blend-binders { margin:16px 0; padding:0 0 14px; min-width:0; border:0; border-bottom:1px solid var(--line); }
-.blend-binders legend { padding:0; font-weight:650; }
 #blend-cement { display:block; margin-top:10px; color:var(--green); font-weight:600; }
 #blend-form .assumptions p { margin:8px 0; }
 

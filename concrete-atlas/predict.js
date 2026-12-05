@@ -41,7 +41,7 @@ function getModels() {
   return modelRequest;
 }
 
-const recipeFields = ["age", "na", "ms", "wb"];
+const recipeFields = ["age", "wb", "na", "ms"];
 // Oxide molar mass (g/mol), cations per formula unit, modified AMODE coefficient.
 // Both Mn oxides contribute moles to the same N_Mn term in the supplied formula.
 const oxideTerms = [
