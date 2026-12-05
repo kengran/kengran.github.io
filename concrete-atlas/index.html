@@ -54,10 +54,10 @@
 </form></div></aside>
 <section class="card plot-card" aria-labelledby="result-title">
 <div class="card-head"><h2 id="result-title" tabindex="-1">Predicted strength</h2></div>
-<div id="recipe-metrics" class="metrics" aria-live="polite"></div>
+<div id="recipe-metrics" class="metrics" aria-live="polite" hidden></div>
 <div class="plotbox"><canvas id="recipe-plot" role="img" aria-describedby="recipe-model-note" aria-label="Predicted strength by curing age. Values are listed in the predictions table."></canvas><div id="recipe-status" role="status"></div></div>
-<div class="plot-foot"><div id="recipe-key"><span class="key-mean">Mean strength</span><span class="key-range">Range across 10 fits</span></div>
-<p id="recipe-model-note">The curve shows the mean strength predicted by ten Gaussian process regression (GPR) fits. Shading spans their lowest and highest predictions at each age.</p></div>
+<div class="plot-foot"><div id="recipe-key" class="trajectory-key" hidden><span class="key-mean">Mean strength</span><span class="key-range">Range across 10 fits</span></div>
+<p id="recipe-model-note">The curve shows the mean strength predicted by ten Gaussian process regression (GPR) fits. The bars and shading span the lowest and highest predictions across those fits at each age.</p></div>
 <details id="age-results" class="age-results" hidden><summary>Predictions by age</summary><div class="scroll"><table><thead><tr><th>Age (days)</th><th>Mean (MPa)</th><th>Fit range (MPa)</th></tr></thead><tbody id="recipe-ages"></tbody></table></div></details>
 </section></div></section>
 </div>
@@ -66,6 +66,8 @@
 <div class="workspace recipe-workspace">
 <section class="card filters"><div class="card-head"><h2>Recipe inputs</h2><button class="text-btn" type="reset" form="blend-form">Reset</button></div>
 <form id="blend-form" class="recipe-fields">
+<div class="recipe-grid"><label>Water/binder ratio<input id="blend-water" name="water" type="number" min="0.01" max="2.23" step="any" value="0.45" required></label>
+<label>Curing age (days)<input id="blend-age" name="age" type="number" min="1" max="180" step="any" value="28" required></label></div>
 <fieldset class="blend-binders"><legend>Binder composition</legend>
 <p>Enter each material as a percentage of total binder mass. Cement makes up the balance.</p>
 <div class="recipe-grid"><label>Slag (%)<input id="blend-slag" name="slag" type="number" min="0" max="100" step="any" value="25" required></label>
@@ -74,8 +76,6 @@
 <label>Calcined clay (%)<input id="blend-calcinedClay" name="calcinedClay" type="number" min="0" max="100" step="any" value="0" required></label>
 <label>Limestone (%)<input id="blend-limestone" name="limestone" type="number" min="0" max="100" step="any" value="0" required></label></div>
 <output id="blend-cement" aria-live="polite">Cement · 60%</output></fieldset>
-<div class="recipe-grid"><label>Water/binder ratio<input id="blend-water" name="water" type="number" min="0.01" max="2.23" step="any" value="0.45" required></label>
-<label>Prediction age (days)<input id="blend-age" name="age" type="number" min="1" max="180" step="any" value="28" required></label></div>
 <details class="assumptions"><summary>Mix and test conditions</summary><p>Ratios are by mass per unit of binder.</p>
 <div class="recipe-grid"><label>Fine aggregate/binder<input id="blend-fineAggregate" name="fineAggregate" type="number" min="0" max="12.74" step="any" value="1.75" required></label>
 <label>Coarse aggregate/binder<input id="blend-coarseAggregate" name="coarseAggregate" type="number" min="0" max="10.94" step="any" value="2.4" required></label>
@@ -84,16 +84,18 @@
 <label>Relative humidity (%)<input id="blend-humidity" name="humidity" type="number" min="40" max="100" step="any" value="95" required></label>
 <label>Specimen aspect ratio<input id="blend-aspectRatio" name="aspectRatio" type="number" min="0.24" max="5.45" step="any" value="1" required></label>
 <label>Specimen volume (cm³)<input id="blend-volume" name="volume" type="number" min="64" max="91125" step="any" value="1000" required></label></div></details>
-<button class="calculate-strength" type="submit">Predict strength trajectory</button>
+<button class="calculate-strength" type="submit">Calculate strength</button>
 </form></section>
-<section class="card plot-card" aria-labelledby="blend-result"><div class="card-head"><h2 id="blend-result" tabindex="-1">Strength by curing age</h2><span class="legend">Random forest · MPa</span></div>
+<section class="card plot-card" aria-labelledby="blend-result"><div class="card-head"><h2 id="blend-result" tabindex="-1">Predicted strength</h2></div>
 <div id="blend-metrics" class="metrics" aria-live="polite" hidden></div>
-<div class="plotbox"><svg id="blend-plot" role="img" aria-label="Predicted compressive strength versus curing age. Values are listed in the predictions table."></svg><div id="blend-status" role="status">Loading the strength trajectory…</div></div>
-<div class="plot-foot">The random forest estimates each age separately with the same recipe and curing conditions. The line connects the predicted values.<span id="blend-validation"></span></div>
-<details id="blend-age-results" class="age-results" hidden><summary>Predictions by age</summary><div class="scroll"><table><thead><tr><th>Age (days)</th><th>Predicted strength (MPa)</th></tr></thead><tbody id="blend-ages"></tbody></table></div></details>
+<div class="plotbox"><canvas id="blend-plot" aria-describedby="blend-model-note" role="img" aria-label="Predicted compressive strength versus curing age. Values are listed in the predictions table."></canvas><div id="blend-status" role="status">Loading the strength trajectory…</div></div>
+<div class="plot-foot"><div id="blend-key" class="trajectory-key" hidden><span class="key-mean">Mean strength</span><span class="key-range">Range across 64 trees</span></div>
+<p id="blend-model-note">The curve shows the mean strength predicted by the random forest. The bars and shading span the lowest and highest predictions from its 64 trees at each age.<span id="blend-validation"></span></p></div>
+<details id="blend-age-results" class="age-results" hidden><summary>Predictions by age</summary><div class="scroll"><table><thead><tr><th>Age (days)</th><th>Mean (MPa)</th><th>Tree range (MPa)</th></tr></thead><tbody id="blend-ages"></tbody></table></div></details>
 </section></div>
 </section></main>
 <dialog id="detail" aria-labelledby="detail-title"><div class="dialog-top"><span class="kicker" id="dialog-type"></span><button class="slim" id="close">Close</button></div><div id="detail-body"></div></dialog>
+<script defer src="trajectory.js"></script>
 <script defer src="predict.js"></script>
 <script defer src="blended.js"></script>
 </body></html>

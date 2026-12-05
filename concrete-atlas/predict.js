@@ -127,7 +127,7 @@ function openRecipe(record) {
   }
 }
 
-function restoreRecipeInputs() {
+function restoreRecipeInputs(predict = true) {
   for (const field of recipeFields) $("recipe-" + field).value = startingRecipe[field];
   const fromMix = startingRecipe.id != null;
   $("recipe-origin").hidden = !fromMix;
@@ -136,7 +136,8 @@ function restoreRecipeInputs() {
   $("recipe-react").value = fromMix ? startingRecipe.react : modifiedAmode(illustrativeWeights).toFixed(2);
   if (fromMix) oxideInputs.forEach(input => { input.value = ""; });
   else fillIllustrativeComposition();
-  markRecipeEdited();
+  if (predict) markRecipeEdited();
+  else readSlagReactivity();
 }
 
 function recipeStatus(message) {
@@ -150,13 +151,18 @@ function recipeStatus(message) {
   drawRecipe();
 }
 
+let recipeTimer;
 function markRecipeEdited() {
+  clearTimeout(recipeTimer);
   revision++;
   const reactivity = readSlagReactivity();
-  recipeStatus(reactivity.error || "Calculate strength to see the prediction and curing-age curve.");
+  recipeStatus(reactivity.error || "Calculating strength predictions…");
+  if (!reactivity.error) recipeTimer = setTimeout(refreshRecipe, 120);
 }
 
 async function refreshRecipe() {
+  clearTimeout(recipeTimer);
+  if ($("slag-study").hidden || $("recipe-view").hidden) return;
   const version = ++revision, draft = {};
   const reactivity = readSlagReactivity();
   if (reactivity.error) {
@@ -181,22 +187,8 @@ async function refreshRecipe() {
     curve = days.map(age => ({
       age, ...predictRecipe(models, {...draft, age}), selected: age === draft.age
     }));
-    const point = curve.find(row => row.selected);
-    $("recipe-metrics").hidden = false;
-    renderMetrics($("recipe-metrics"), [
-      ["Mean at " + draft.age + " days", fmt(point.mean) + " MPa"],
-      ["Range across 10 fits", fmt(point.low) + "–" + fmt(point.high) + " MPa"]
-    ]);
-    $("age-results").hidden = false;
-    $("recipe-key").hidden = false;
-    $("recipe-ages").replaceChildren(...curve.map(row => {
-      const tr = el("tr");
-      if (row.selected) tr.className = "selected-age";
-      for (const value of [row.age, fmt(row.mean), fmt(row.low) + "–" + fmt(row.high)]) {
-        tr.append(el("td", value));
-      }
-      return tr;
-    }));
+    $("recipe-metrics").hidden = $("age-results").hidden = $("recipe-key").hidden = false;
+    renderTrajectory(curve, $("recipe-metrics"), $("recipe-ages"), "Range across 10 fits");
     $("recipe-status").textContent = "";
     drawRecipe();
   } catch (error) {
@@ -205,47 +197,7 @@ async function refreshRecipe() {
 }
 
 function drawRecipe() {
-  const canvas = $("recipe-plot");
-  const w = canvas.clientWidth, h = canvas.clientHeight;
-  if ($("recipe-view").hidden || !w || !h) return;
-  const ratio = window.devicePixelRatio || 1;
-  canvas.width = Math.round(w * ratio);
-  canvas.height = Math.round(h * ratio);
-  const ctx = canvas.getContext("2d");
-  ctx.scale(ratio, ratio);
-  if (!curve.length) return;
-
-  const left = 45, right = w - 23, top = 22, bottom = h - 48;
-  const yAxis = niceAxis(0, Math.max(...curve.map(row => row.high)), true);
-  const px = age => left + (right - left) * age / 180;
-  const py = strength => bottom - (bottom - top) * strength / yAxis.high;
-  ctx.font = '13px "Segoe UI", sans-serif';
-  ctx.fillStyle = "#53675f";
-  ctx.strokeStyle = "#e2e8e3";
-  ctx.textAlign = "right";
-  for (let value = 0; value <= yAxis.high; value += yAxis.step) {
-    ctx.fillText(String(value), left - 7, py(value) + 4);
-    ctx.beginPath(); ctx.moveTo(left, py(value)); ctx.lineTo(right, py(value)); ctx.stroke();
-  }
-  ctx.textAlign = "center";
-  const tickStep = w < 450 ? 60 : 30;
-  for (let age = 0; age <= 180; age += tickStep) ctx.fillText(String(age), px(age), bottom + 19);
-  ctx.fillText("Curing age (days)", (left + right) / 2, h - 6);
-
-  function trace(key) {
-    ctx.beginPath();
-    curve.forEach((row, i) => {
-      if (i === 0) ctx.moveTo(px(row.age), py(row[key]));
-      else ctx.lineTo(px(row.age), py(row[key]));
-    });
-  }
-  trace("high");
-  for (let i = curve.length - 1; i >= 0; i--) ctx.lineTo(px(curve[i].age), py(curve[i].low));
-  ctx.closePath(); ctx.fillStyle = "#d5e8d4"; ctx.fill();
-  trace("mean"); ctx.lineWidth = 3; ctx.strokeStyle = "#145b50"; ctx.stroke();
-  const current = curve.find(row => row.selected);
-  ctx.beginPath(); ctx.arc(px(current.age), py(current.mean), 5, 0, 2 * Math.PI);
-  ctx.fillStyle = "#145b50"; ctx.fill(); ctx.strokeStyle = "white"; ctx.stroke();
+  if (!$("recipe-view").hidden) drawTrajectory($("recipe-plot"), curve);
 }
 
 $("recipe-mode").onclick = () => openRecipe();
@@ -260,7 +212,7 @@ $("recipe-form").oninput = markRecipeEdited;
 $("recipe-form").onsubmit = async event => {
   event.preventDefault();
   await refreshRecipe();
-  if (curve.length && !$("recipe-view").hidden) $("result-title").focus();
+  if (curve.length && !$("recipe-view").hidden && !$("slag-study").hidden) $("result-title").focus();
 };
-restoreRecipeInputs();
+restoreRecipeInputs(false);
 new ResizeObserver(drawRecipe).observe($("recipe-plot").parentElement);
