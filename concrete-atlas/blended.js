@@ -53,14 +53,12 @@ function readBlendInputs() {
 }
 
 function clearBlend() {
-  blendRevision++;
   blendSeries = [];
-  blendComposition();
   $("blend-ages").replaceChildren();
   $("blend-plot").replaceChildren();
-  $("blend-age-results").hidden = $("blend-plot").hidden = $("blend-metrics").hidden = true;
+  $("blend-age-results").hidden = $("blend-metrics").hidden = true;
   $("blend-validation").textContent = "";
-  $("blend-status").textContent = "Calculate the trajectory to see strength predictions from 1 to 180 days.";
+  $("blend-status").textContent = "Check the recipe inputs to see the strength trajectory.";
 }
 
 function drawBlend() {
@@ -101,17 +99,19 @@ function drawBlend() {
   }
 }
 
-blendForm.oninput = clearBlend;
-blendForm.onreset = () => queueMicrotask(clearBlend);
+blendForm.oninput = () => updateBlend();
+blendForm.onreset = () => queueMicrotask(() => updateBlend());
 blendForm.addEventListener("invalid", event => {
   const details = event.target.closest("details");
   if (details) details.open = true;
 }, true);
-blendForm.onsubmit = async event => {
-  event.preventDefault();
-  blendComposition();
-  if (!blendForm.reportValidity()) return;
+async function updateBlend(focusResult = false) {
   const version = ++blendRevision;
+  blendComposition();
+  if (![...blendForm.querySelectorAll("input")].every(input => input.validity.valid)) {
+    clearBlend();
+    return;
+  }
   const mix = readBlendInputs();
   $("blend-status").textContent = "Calculating strength predictions…";
   try {
@@ -122,7 +122,7 @@ blendForm.onsubmit = async event => {
       strength:predictBlendStrength(model, {...mix, age})}));
     const selected = blendSeries.find(point => point.selected);
     renderMetrics($("blend-metrics"), [["Predicted at " + selected.age + " days", fmt(selected.strength) + " MPa"]]);
-    $("blend-metrics").hidden = $("blend-age-results").hidden = $("blend-plot").hidden = false;
+    $("blend-metrics").hidden = $("blend-age-results").hidden = false;
     $("blend-ages").replaceChildren(...blendSeries.map(point => {
       const row = el("tr");
       if (point.selected) row.className = "selected-age";
@@ -133,10 +133,17 @@ blendForm.onsubmit = async event => {
       " held-out papers was " + fmt(model.testRmse, 2) + " MPa.";
     $("blend-status").textContent = "";
     drawBlend();
-    if (!$("blended-study").hidden) $("blend-result").focus();
+    if (focusResult && !$("blended-study").hidden) $("blend-result").focus();
   } catch (error) {
-    if (version === blendRevision) $("blend-status").textContent = error.message;
+    if (version === blendRevision) {
+      clearBlend();
+      $("blend-status").textContent = error.message;
+    }
   }
+}
+blendForm.onsubmit = event => {
+  event.preventDefault();
+  return updateBlend(true);
 };
 
 function showStudy() {
@@ -145,7 +152,10 @@ function showStudy() {
   $("blended-study").hidden = !blended;
   $("slag-link").setAttribute("aria-current", blended ? "false" : "page");
   $("blended-link").setAttribute("aria-current", blended ? "page" : "false");
-  if (blended) drawBlend();
+  if (blended) {
+    if (blendSeries.length) drawBlend();
+    else updateBlend();
+  }
 }
 window.addEventListener("hashchange", showStudy);
 new ResizeObserver(drawBlend).observe($("blend-plot").parentElement);
