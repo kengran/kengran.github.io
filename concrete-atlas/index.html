@@ -61,32 +61,39 @@
 <details id="age-results" class="age-results" hidden><summary>Predictions by age</summary><div class="scroll"><table><thead><tr><th>Age (days)</th><th>Mean (MPa)</th><th>Fit range (MPa)</th></tr></thead><tbody id="recipe-ages"></tbody></table></div></details>
 </section></div></section>
 </div>
-<section id="blended-study" hidden><div class="intro"><h1>Blended cement</h1><p>Explore how training size and binder chemistry affect strength prediction error on held-out papers.</p></div>
-<section id="performance-view" aria-label="Blended cement model performance">
-<div id="performance-metrics" class="metrics" aria-live="polite"></div>
-<div class="workspace">
-<section class="card plot-card"><div class="card-head"><h2 id="performance-title">Training size and chemistry</h2><span class="legend">Random forest · test RMSE</span></div>
-<div class="plotbox" id="performance-box"><svg id="performance-plot" role="img" aria-label="Mean held-out prediction errors by training size and feature set"></svg></div>
-<div class="plot-foot perf-legend"><span>Mix and test conditions</span><span>With binder chemistry</span></div>
-<p class="strength-note" id="performance-caption"></p></section>
-<aside class="card filters"><div class="card-head"><h2>Experiment</h2></div>
-<div class="fields">
-<div class="field"><label for="experiment">Comparison</label><select id="experiment"><option value="learning">Training size and chemistry</option><option value="transfer">Learning complex blends</option></select></div>
-<div class="field"><label id="size-label" for="experiment-size">Training measurements</label><select id="experiment-size"></select></div>
-<label class="variation"><input type="checkbox" id="experiment-spread" checked> Show variation across splits</label>
-</div></aside>
-</div>
-<section class="card table-card"><div class="card-head"><h2 id="split-title">Held-out results</h2></div><div class="scroll"><table>
-<thead><tr><th>Split</th><th>Training rows</th><th>Test rows</th><th>Test papers</th><th>Mix RMSE (MPa)</th><th>With chemistry (MPa)</th><th>Error reduction (MPa)</th></tr></thead>
-<tbody id="experiment-splits"></tbody></table></div>
-<details class="benchmark-method"><summary>Benchmark data and method</summary><p id="benchmark-source"></p>
-<p>Mix inputs include five supplementary material fractions, water, aggregate and superplasticizer ratios, age, curing temperature and humidity, specimen volume and aspect ratio. The chemistry model adds binder-weighted CaO, SiO₂, Al₂O₃, Fe₂O₃, MgO and SO₃. Missing values use training-set medians.</p>
-<p>Each split reserves 20% of source papers for testing. Both models use the same training and test rows, and the test set stays fixed as training size increases within an experiment. Points show mean root-mean-square error (RMSE) in MPa. Whiskers show one sample standard deviation across splits. A positive error reduction means adding chemistry improved the prediction.</p></details></section>
-</section>
-
+<section id="blended-study" hidden>
+<div class="intro"><h1>Blended cement</h1><p>Predict how compressive strength changes with curing age for your mix.</p></div>
+<div class="workspace recipe-workspace">
+<section class="card filters"><div class="card-head"><h2>Recipe inputs</h2><button class="text-btn" type="reset" form="blend-form">Reset</button></div>
+<form id="blend-form" class="recipe-fields">
+<fieldset class="blend-binders"><legend>Binder composition</legend>
+<p>Enter each material as a percentage of total binder mass. Cement makes up the balance.</p>
+<div class="recipe-grid"><label>Slag (%)<input id="blend-slag" name="slag" type="number" min="0" max="100" step="any" value="25" required></label>
+<label>Fly ash (%)<input id="blend-flyAsh" name="flyAsh" type="number" min="0" max="100" step="any" value="15" required></label>
+<label>Silica fume (%)<input id="blend-silicaFume" name="silicaFume" type="number" min="0" max="100" step="any" value="0" required></label>
+<label>Calcined clay (%)<input id="blend-calcinedClay" name="calcinedClay" type="number" min="0" max="100" step="any" value="0" required></label>
+<label>Limestone (%)<input id="blend-limestone" name="limestone" type="number" min="0" max="100" step="any" value="0" required></label></div>
+<output id="blend-cement" aria-live="polite">Cement · 60%</output></fieldset>
+<div class="recipe-grid"><label>Water/binder ratio<input id="blend-water" name="water" type="number" min="0.01" max="2.23" step="any" value="0.45" required></label>
+<label>Prediction age (days)<input id="blend-age" name="age" type="number" min="1" max="180" step="any" value="28" required></label></div>
+<details class="assumptions"><summary>Mix and test conditions</summary><p>Ratios are by mass per unit of binder.</p>
+<div class="recipe-grid"><label>Fine aggregate/binder<input id="blend-fineAggregate" name="fineAggregate" type="number" min="0" max="12.74" step="any" value="1.75" required></label>
+<label>Coarse aggregate/binder<input id="blend-coarseAggregate" name="coarseAggregate" type="number" min="0" max="10.94" step="any" value="2.4" required></label>
+<label>Superplasticizer/binder<input id="blend-superplasticizer" name="superplasticizer" type="number" min="0" max="0.29" step="any" value="0.005" required></label>
+<label>Curing temperature (°C)<input id="blend-temperature" name="temperature" type="number" min="15" max="30" step="any" value="20" required></label>
+<label>Relative humidity (%)<input id="blend-humidity" name="humidity" type="number" min="40" max="100" step="any" value="95" required></label>
+<label>Specimen aspect ratio<input id="blend-aspectRatio" name="aspectRatio" type="number" min="0.24" max="5.45" step="any" value="1" required></label>
+<label>Specimen volume (cm³)<input id="blend-volume" name="volume" type="number" min="64" max="91125" step="any" value="1000" required></label></div></details>
+<button class="calculate-strength" type="submit">Predict strength trajectory</button>
+</form></section>
+<section class="card plot-card" aria-labelledby="blend-result"><div class="card-head"><h2 id="blend-result" tabindex="-1">Strength by curing age</h2><span class="legend">Random forest · MPa</span></div>
+<div id="blend-metrics" class="metrics" aria-live="polite" hidden></div>
+<div class="plotbox"><svg id="blend-plot" role="img" aria-label="Predicted compressive strength versus curing age. Values are listed in the predictions table." hidden></svg><div id="blend-status" role="status">Calculate the trajectory to see strength predictions from 1 to 180 days.</div></div>
+<div class="plot-foot">The random forest estimates each age separately with the same recipe and curing conditions. The line connects the predicted values.<span id="blend-validation"></span></div>
+<details id="blend-age-results" class="age-results" hidden><summary>Predictions by age</summary><div class="scroll"><table><thead><tr><th>Age (days)</th><th>Predicted strength (MPa)</th></tr></thead><tbody id="blend-ages"></tbody></table></div></details>
+</section></div>
 </section></main>
 <dialog id="detail" aria-labelledby="detail-title"><div class="dialog-top"><span class="kicker" id="dialog-type"></span><button class="slim" id="close">Close</button></div><div id="detail-body"></div></dialog>
 <script defer src="predict.js"></script>
-<script defer src="data/blended-performance.js"></script>
-<script defer src="performance.js"></script>
+<script defer src="blended.js"></script>
 </body></html>
