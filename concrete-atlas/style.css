@@ -61,3 +61,7 @@ input[type=number] { width:100%; min-width:0; border:1px solid #b6c6be; border-r
 
 
 @media(max-width:820px){.recipe-workspace .plot-card{grid-row:1}}
+
+.chart-age label { display:inline-flex; align-items:center; gap:6px; font-size:.9rem; }
+.chart-age input[type=number] { width:5.5rem; padding:5px 8px; font-variant-numeric:tabular-nums; }
+.chart-age small { display:block; margin-top:4px; color:var(--muted); }

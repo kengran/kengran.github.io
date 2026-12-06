@@ -68,6 +68,7 @@ function drawBlend() {
 }
 
 blendForm.oninput = () => updateBlend();
+$("blend-age").oninput = () => updateBlend();
 blendForm.onreset = () => queueMicrotask(() => updateBlend());
 blendForm.addEventListener("invalid", event => {
   const details = event.target.closest("details");
@@ -85,10 +86,8 @@ async function updateBlend(focusResult = false) {
   try {
     const model = await loadBlendForest();
     if (version !== blendRevision) return;
-    const days = [...new Set([...ages, mix.age])].sort((a, b) => a - b);
-    blendSeries = days.map(age => ({age, selected:age === mix.age,
-      ...predictBlendStrength(model, {...mix, age})}));
-    $("blend-key").hidden = $("blend-metrics").hidden = $("blend-age-results").hidden = false;
+    blendSeries = strengthTrajectory($("blend-age"), age => predictBlendStrength(model, {...mix, age}));
+    $("blend-key").hidden = $("blend-age-results").hidden = false;
     renderTrajectory(blendSeries, $("blend-metrics"), $("blend-ages"), "Range across 64 trees");
     $("blend-validation").textContent = " Model RMSE on " + model.testPapers +
       " held-out papers was " + fmt(model.testRmse, 2) + " MPa.";

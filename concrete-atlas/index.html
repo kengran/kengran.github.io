@@ -10,7 +10,7 @@
 <nav aria-label="Materials"><div class="shell tabs"><a id="slag-link" aria-current="page" href="#alkali-activated-slag">Alkali-activated slag</a><a id="blended-link" href="#blended-cement">Blended cement</a></div></nav>
 <main class="shell">
 <div id="slag-study">
-<div class="intro"><h1>Alkali-activated slag</h1><p id="summary">Enter your paste recipe to predict compressive strength at a chosen curing age.</p></div>
+<div class="intro"><h1>Alkali-activated slag</h1><p id="summary">Predict how compressive strength changes with curing age for your paste recipe.</p></div>
 <div class="modes" role="group" aria-label="Slag mix tools">
 <button id="recipe-mode" aria-controls="recipe-view" aria-pressed="true">Predict strength</button>
 <button id="find-mode" aria-controls="find-view" aria-pressed="false">Explore predicted mixes</button>
@@ -28,7 +28,6 @@
 <aside class="card filters"><div class="card-head"><h2>Recipe inputs</h2><button id="reset-recipe" class="text-btn">Reset</button></div>
 <div class="recipe-fields"><p id="recipe-origin" hidden></p><form id="recipe-form">
 <div class="recipe-grid">
-<label>Curing age (days)<input id="recipe-age" type="number" required step="any" min="1" max="180" value="28"><small>1–180 days</small></label>
 <label>Water/binder ratio<input id="recipe-wb" type="number" required step="any" min="0.2" max="0.75" value="0.4"><small>0.20–0.75</small></label>
 </div>
 <fieldset class="recipe-section"><legend>Activator composition</legend>
@@ -56,7 +55,9 @@
 <button id="calculate" type="submit">Calculate strength</button>
 </form></div></aside>
 <section class="card plot-card" aria-labelledby="result-title">
-<div class="card-head"><h2 id="result-title" tabindex="-1">Predicted strength</h2></div>
+<div class="card-head"><h2 id="result-title" tabindex="-1">Predicted strength</h2>
+<div class="chart-age"><label>Show strength at <input id="recipe-age" type="number" min="1" max="180" step="any" value="28" required aria-describedby="recipe-age-hint"> days</label>
+<small id="recipe-age-hint" hidden>Enter an age from 1 to 180 days.</small></div></div>
 <div id="recipe-metrics" class="metrics" aria-live="polite" hidden></div>
 <div class="plotbox"><canvas id="recipe-plot" role="img" aria-describedby="recipe-model-note" aria-label="Predicted strength by curing age. Values are listed in the predictions table."></canvas><div id="recipe-status" role="status"></div></div>
 <div class="plot-foot"><div id="recipe-key" class="trajectory-key" hidden><span class="key-mean">Mean strength</span><span class="key-range">Range across 10 fits</span></div>
@@ -70,7 +71,6 @@
 <section class="card filters"><div class="card-head"><h2>Recipe inputs</h2><button class="text-btn" type="reset" form="blend-form">Reset</button></div>
 <form id="blend-form" class="recipe-fields">
 <div class="recipe-grid">
-<label>Curing age (days)<input id="blend-age" name="age" type="number" min="1" max="180" step="any" value="28" required><small>1–180 days</small></label>
 <label>Water/binder ratio<input id="blend-water" name="water" type="number" min="0.01" max="2.23" step="any" value="0.45" required><small>0.01–2.23</small></label>
 </div>
 <fieldset class="recipe-section"><legend>Binder composition</legend>
@@ -91,7 +91,9 @@
 <label>Specimen volume (cm³)<input id="blend-volume" name="volume" type="number" min="64" max="91125" step="any" value="1000" required></label></div></details>
 <button class="calculate-strength" type="submit">Calculate strength</button>
 </form></section>
-<section class="card plot-card" aria-labelledby="blend-result"><div class="card-head"><h2 id="blend-result" tabindex="-1">Predicted strength</h2></div>
+<section class="card plot-card" aria-labelledby="blend-result"><div class="card-head"><h2 id="blend-result" tabindex="-1">Predicted strength</h2>
+<div class="chart-age"><label>Show strength at <input id="blend-age" type="number" min="1" max="180" step="any" value="28" required aria-describedby="blend-age-hint"> days</label>
+<small id="blend-age-hint" hidden>Enter an age from 1 to 180 days.</small></div></div>
 <div id="blend-metrics" class="metrics" aria-live="polite" hidden></div>
 <div class="plotbox"><canvas id="blend-plot" aria-describedby="blend-model-note" role="img" aria-label="Predicted compressive strength versus curing age. Values are listed in the predictions table."></canvas><div id="blend-status" role="status">Loading the strength trajectory…</div></div>
 <div class="plot-foot"><div id="blend-key" class="trajectory-key" hidden><span class="key-mean">Mean strength</span><span class="key-range">Range across 64 trees</span></div>

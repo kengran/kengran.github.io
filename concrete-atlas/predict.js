@@ -41,7 +41,7 @@ function getModels() {
   return modelRequest;
 }
 
-const recipeFields = ["age", "wb", "na", "ms"];
+const recipeFields = ["wb", "na", "ms"];
 // Oxide molar mass (g/mol), cations per formula unit, modified AMODE coefficient.
 // Both Mn oxides contribute moles to the same N_Mn term in the supplied formula.
 const oxideTerms = [
@@ -104,7 +104,7 @@ function readSlagReactivity() {
 }
 // Illustrative oxide percentages in the same order as oxideTerms.
 const illustrativeWeights = [40, 35, 12, 8, 2, 1, 1, 0, 0, 1];
-const defaultRecipe = {age: 28, na: 5, ms: 1, wb: 0.4};
+const defaultRecipe = { na: 5, ms: 1, wb: 0.4};
 let startingRecipe = defaultRecipe, curve = [], revision = 0;
 
 function fillIllustrativeComposition() {
@@ -116,9 +116,10 @@ function openRecipe(record) {
   $("recipe-view").hidden = false;
   $("find-mode").setAttribute("aria-pressed", "false");
   $("recipe-mode").setAttribute("aria-pressed", "true");
-  $("summary").textContent = "Enter your paste recipe to predict compressive strength at a chosen curing age.";
+  $("summary").textContent = "Predict how compressive strength changes with curing age for your paste recipe.";
   if (record) {
     startingRecipe = record;
+    $("recipe-age").value = record.age;
     restoreRecipeInputs();
   } else if (curve.length) {
     drawRecipe();
@@ -183,11 +184,8 @@ async function refreshRecipe() {
   try {
     const models = await getModels();
     if (version !== revision || $("recipe-view").hidden) return;
-    const days = [...new Set([...ages, draft.age])].sort((a, b) => a - b);
-    curve = days.map(age => ({
-      age, ...predictRecipe(models, {...draft, age}), selected: age === draft.age
-    }));
-    $("recipe-metrics").hidden = $("age-results").hidden = $("recipe-key").hidden = false;
+    curve = strengthTrajectory($("recipe-age"), age => predictRecipe(models, {...draft, age}));
+    $("age-results").hidden = $("recipe-key").hidden = false;
     renderTrajectory(curve, $("recipe-metrics"), $("recipe-ages"), "Range across 10 fits");
     $("recipe-status").textContent = "";
     drawRecipe();
@@ -209,6 +207,7 @@ $("example-slag").onclick = () => {
 $("find-mode").onclick = updateStudy;
 $("reset-recipe").onclick = restoreRecipeInputs;
 $("recipe-form").oninput = markRecipeEdited;
+$("recipe-age").oninput = refreshRecipe;
 $("recipe-form").onsubmit = async event => {
   event.preventDefault();
   await refreshRecipe();

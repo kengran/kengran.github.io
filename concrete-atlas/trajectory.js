@@ -1,11 +1,21 @@
 "use strict";
 
+function strengthTrajectory(ageInput, predict) {
+  const age = ageInput.valueAsNumber;
+  const valid = ageInput.validity.valid && Number.isFinite(age);
+  ageInput.setAttribute("aria-invalid", String(!valid));
+  $(ageInput.id + "-hint").hidden = valid;
+  const days = valid ? [...new Set([...ages, age])].sort((a, b) => a - b) : ages;
+  return days.map(day => ({age: day, selected: valid && day === age, ...predict(day)}));
+}
+
 function renderTrajectory(curve, metrics, tableBody, rangeLabel) {
   const selected = curve.find(row => row.selected);
-  renderMetrics(metrics, [
+  metrics.hidden = !selected;
+  renderMetrics(metrics, selected ? [
     ["Mean at " + selected.age + " days", fmt(selected.mean) + " MPa"],
     [rangeLabel, fmt(selected.low) + "–" + fmt(selected.high) + " MPa"]
-  ]);
+  ] : []);
   tableBody.replaceChildren(...curve.map(point => {
     const row = el("tr");
     if (point.selected) row.className = "selected-age";
@@ -65,6 +75,7 @@ function drawTrajectory(canvas, curve) {
   ctx.stroke();
   trace("mean"); ctx.lineWidth = 3; ctx.strokeStyle = "#145b50"; ctx.stroke();
   const current = curve.find(row => row.selected);
+  if (!current) return;
   ctx.beginPath(); ctx.arc(px(current.age), py(current.mean), 5, 0, 2 * Math.PI);
   ctx.fillStyle = "#145b50"; ctx.fill(); ctx.strokeStyle = "white"; ctx.stroke();
 }
